@@ -14,12 +14,11 @@ Plataforma web para criar e usar **pranchas de comunicação (PECS)** com pictog
 
 1. [Requisitos](Requisitos)
 2. [Casos de Uso](Casos-de-Uso)
-3. [Fluxos de Negócio](Fluxos-de-Negocio)
-4. [Arquitetura (C4)](Arquitetura-C4)
-5. [Modelo de Dados](Modelo-de-Dados)
-6. [Deploy](Deploy)
-7. [CI/CD e Qualidade](CI-CD-e-Qualidade)
-8. [Monitoramento](Monitoramento)
+3. [Arquitetura (C4)](Arquitetura-C4)
+4. [Modelo de Dados](Modelo-de-Dados)
+5. [Deploy](Deploy)
+6. [CI/CD e Qualidade](CI-CD-e-Qualidade)
+7. [Monitoramento](Monitoramento)
 
 ## Resumo da solução
 
