@@ -32,7 +32,7 @@ flowchart LR
 - Requisições por status HTTP e latência média por rota.
 - Memória heap da JVM, uso de CPU e conexões ativas com o banco (HikariCP).
 
-> Inclua aqui um print do dashboard com o sistema em uso.
+<img width="1597" height="793" alt="image" src="https://github.com/user-attachments/assets/700c5827-aa02-4748-9569-55ffcbe324bf" />
 
 ## Segurança
 
