@@ -1,84 +1,50 @@
 # Monitoramento
 
-## Situação atual
-
-| Recurso | Status |
-|---|---|
-| Endpoint de saúde `/api/health` (público) | Implementado |
-| Logs dos contêineres (`docker compose logs`) | Disponível |
-| Reinício automático (`restart: unless-stopped`) | Configurado |
-| Healthcheck do PostgreSQL no Compose | Configurado |
-| Spring Boot Actuator + Prometheus + Grafana | **Planejado** (esta página descreve o desenho) |
-
-## Desenho planejado
+## Visão geral
 
 ```mermaid
 flowchart LR
-    B["backend<br/>Actuator /actuator/prometheus"] -->|"scrape 15s"| P["Prometheus"]
-    P --> G["Grafana<br/>dashboards e alertas"]
-    N["node_exporter / cAdvisor<br/>(opcional)"] --> P
+    B["backend<br/>Spring Boot Actuator<br/>/actuator/prometheus"] -->|"coleta a cada 15 s"| P["Prometheus<br/>retenção 15 dias"]
+    P -->|"consulta"| G["Grafana<br/>dashboard CAA AMA"]
+    U["Administrador"] -->|"https://DOMINIO/grafana<br/>(login próprio)"| C["Caddy"] --> G
 ```
 
-Os serviços de monitoramento ficam apenas na rede interna; o Grafana é publicado atrás do Caddy com autenticação.
+| Componente | Função | Exposição |
+|---|---|---|
+| Actuator + Micrometer | Expõe métricas da aplicação | Só rede interna do Docker (o Caddy repassa apenas `/api/*`) |
+| Prometheus | Coleta e guarda as métricas | Só rede interna |
+| Grafana | Dashboards | Público em `/grafana`, protegido por usuário e senha |
 
-### 1. Backend (Actuator + Micrometer)
+## Situação
 
-Dependências no `pom.xml`: `spring-boot-starter-actuator` e `micrometer-registry-prometheus`.
-
-```yaml
-# application.yml
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-```
-
-No `SecurityConfig`, liberar `/actuator/health/**` e restringir `/actuator/prometheus` à rede interna (o Caddy não deve encaminhá-lo; ele só atende `/api/*`).
-
-### 2. Prometheus (`monitoramento/prometheus.yml`)
-
-```yaml
-global:
-  scrape_interval: 15s
-scrape_configs:
-  - job_name: caa-backend
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ["backend:8080"]
-```
-
-### 3. Compose (trecho a adicionar)
-
-```yaml
-  prometheus:
-    image: prom/prometheus
-    restart: unless-stopped
-    volumes:
-      - ./monitoramento/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prom_data:/prometheus
-  grafana:
-    image: grafana/grafana
-    restart: unless-stopped
-    depends_on: [prometheus]
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SENHA}
-    volumes:
-      - grafana_data:/var/lib/grafana
-```
-
-### 4. Métricas e alertas sugeridos
-
-| Métrica | Para quê |
+| Recurso | Status |
 |---|---|
-| `http_server_requests_seconds` | Latência e taxa de erros por rota |
-| `jvm_memory_used_bytes` | Consumo de memória da JVM |
-| `hikaricp_connections_active` | Conexões com o banco |
-| `process_uptime_seconds` | Tempo no ar |
-| Alerta | API fora do ar > 2 min; erros 5xx > 5% |
+| Endpoint `/api/health` | Implementado |
+| Spring Boot Actuator (`health`, `info`, `prometheus`) | Implementado |
+| Prometheus (coleta a cada 15 s, retenção de 15 dias) | Implementado |
+| Grafana com datasource e dashboard provisionados | Implementado |
+| Logs (`docker compose logs`), reinício automático e healthcheck do PostgreSQL | Implementado |
+| Alertas (Alertmanager / alertas do Grafana) | Planejado |
 
-> Dashboard sugerido no Grafana: importe o painel "JVM (Micrometer)" (ID 4701).
+## Dashboard "CAA AMA – Backend"
+
+- API no ar, tempo no ar, requisições por segundo e erros 5xx por segundo.
+- Requisições por status HTTP e latência média por rota.
+- Memória heap da JVM, uso de CPU e conexões ativas com o banco (HikariCP).
+
+> Inclua aqui um print do dashboard com o sistema em uso.
+
+## Segurança
+
+- `/actuator/**` não passa pelo Caddy: só o Prometheus, dentro da rede do Docker, alcança as métricas. Apenas `health` e `prometheus` estão habilitados; `env`, `beans` e os demais não são expostos.
+- O Grafana exige login (`admin` + `GRAFANA_SENHA` do `.env.prod`), sem cadastro nem acesso anônimo.
+- Prometheus e Grafana têm limite de memória (384 MB cada).
+
+## Operação
+
+| Tarefa | Como |
+|---|---|
+| Abrir o painel | `https://SEU_DOMINIO/grafana` |
+| Ver se o Prometheus coleta | no Grafana: *Connections → Data sources → Prometheus → Test* |
+| Ver as métricas cruas (dentro do servidor) | `docker compose -f docker-compose.prod.yml exec backend wget -qO- localhost:8080/actuator/prometheus \| head` |
+| Logs | `docker compose -f docker-compose.prod.yml logs -f backend` |
