@@ -43,7 +43,6 @@
 | RNF09 | **Portabilidade:** subir tudo com um comando. | Docker Compose |
 | RNF10 | **Banco e backend não expostos** na internet. | Só as portas 80/443 (Caddy) publicadas |
 | RNF11 | **Acessibilidade e simplicidade de uso** para pessoas sem perfil técnico. | Interface visual e arrastar-e-soltar; validada com a AMA |
-| RNF12 | **Observabilidade** (métricas e saúde). | Endpoint `/api/health`; Actuator/Prometheus/Grafana planejados ([Monitoramento](Monitoramento)) |
 
 ## Regras de negócio
 
